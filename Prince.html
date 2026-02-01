@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prince Streamer Pro 👑</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #000; color: #fff; text-align: center; padding: 20px; }
+        .main-card { background: #111; max-width: 450px; margin: auto; padding: 25px; border-radius: 20px; border: 2px solid gold; }
+        h1 { color: gold; font-size: 24px; }
+        .btn { background: gold; color: #000; border: none; padding: 15px; border-radius: 12px; font-weight: bold; width: 100%; margin: 10px 0; cursor: pointer; }
+        .id-box { background: #222; color: #00ff00; padding: 15px; border-radius: 10px; font-size: 1.8rem; margin: 15px 0; border: 1px solid #333; }
+        input { width: 90%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid gold; background: #000; color: gold; text-align: center; }
+        video { width: 100%; border-radius: 10px; margin-top: 15px; background: #222; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="main-card">
+        <h1>PRINCE STREAM 👑</h1>
+        
+        <div id="selection">
+            <button class="btn" onclick="startStream('screen')">بث الشاشة (للكومبيوتر) 💻</button>
+            <button class="btn" onclick="startStream('camera')">بث الكاميرا (للأيفون والموبايل) 📱</button>
+            <hr style="border: 0.5px solid #333;">
+            <button class="btn" style="background: #333; color: gold;" onclick="showReceiver()">أنا المستقبل (عرض البث) 📥</button>
+        </div>
+
+        <div id="sender-ui" class="hidden">
+            <h3 id="mode-text">جاري التجهيز...</h3>
+            <div class="id-box" id="my-id">...</div>
+            <p>أعطِ هذا الرقم للمستقبل</p>
+        </div>
+
+        <div id="receiver-ui" class="hidden">
+            <h3>شاشة الاستقبال</h3>
+            <input type="text" id="join-id" placeholder="أدخل رقم البث هنا">
+            <button class="btn" onclick="connect()">ابدأ المشاهدة</button>
+        </div>
+
+        <video id="v" autoplay playsinline controls></video>
+    </div>
+
+    <script>
+        let peer;
+        let stream;
+
+        async function startStream(type) {
+            try {
+                if (type === 'screen') {
+                    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+                } else {
+                    // هذا الخيار الذي يعمل على الأيفون (iOS)
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+                }
+                
+                document.getElementById('selection').classList.add('hidden');
+                document.getElementById('sender-ui').classList.remove('hidden');
+                document.getElementById('mode-text').innerText = type === 'screen' ? "بث الشاشة نشط" : "بث الكاميرا نشط";
+
+                const randomId = Math.floor(1000 + Math.random() * 9000).toString();
+                peer = new Peer(randomId);
+                
+                peer.on('open', id => document.getElementById('my-id').innerText = id);
+                peer.on('call', call => call.answer(stream));
+
+                document.getElementById('v').srcObject = stream;
+                document.getElementById('v').style.display = "block";
+
+            } catch (e) {
+                alert("خطأ: تأكد من إعطاء صلاحية الكاميرا/الشاشة في الإعدادات");
+            }
+        }
+
+        function showReceiver() {
+            document.getElementById('selection').classList.add('hidden');
+            document.getElementById('receiver-ui').classList.remove('hidden');
+            peer = new Peer();
+        }
+
+        function connect() {
+            const id = document.getElementById('join-id').value;
+            const call = peer.call(id, new MediaStream());
+            call.on('stream', remote => {
+                document.getElementById('receiver-ui').classList.add('hidden');
+                document.getElementById('v').srcObject = remote;
+                document.getElementById('v').style.display = "block";
+            });
+        }
+    </script>
+</body>
+</html>
